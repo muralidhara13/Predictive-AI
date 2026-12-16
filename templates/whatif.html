@@ -1,0 +1,190 @@
+{% extends "layout.html" %}
+{% block title %}What-If Analysis{% endblock %}
+{% block page_title %}<i class="bi bi-sliders me-2"></i>What-If Analysis{% endblock %}
+
+{% block content %}
+<div class="alert alert-info py-2 small mb-4">
+  <i class="bi bi-info-circle me-1"></i>
+  <strong>Disclaimer:</strong> What-If predictions are model-based estimates only. They indicate statistical associations, not causal relationships. Improving inputs does not guarantee a specific score increase.
+</div>
+
+<div class="row g-4">
+  <!-- Controls -->
+  <div class="col-lg-5">
+    <div class="card-box">
+      <div class="card-header-custom"><i class="bi bi-sliders"></i> Adjust Academic Inputs</div>
+      <p class="text-muted small mb-3">Move the sliders to simulate different scenarios. The ML model updates the prediction in real time.</p>
+
+      <div class="mb-4">
+        <label class="form-label d-flex justify-content-between">
+          <span><i class="bi bi-book text-success me-1"></i>Study Hours</span>
+          <strong id="sh_val">{{ baseline.study_hours }}</strong>
+        </label>
+        <input type="range" class="form-range" id="study_hours" min="0" max="24" step="0.5"
+               value="{{ baseline.study_hours }}" oninput="update()">
+        <div class="d-flex justify-content-between text-muted" style="font-size:.75rem;"><span>0</span><span>24 hrs</span></div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label d-flex justify-content-between">
+          <span><i class="bi bi-calendar-check text-success me-1"></i>Attendance (%)</span>
+          <strong id="att_val">{{ baseline.attendance }}</strong>
+        </label>
+        <input type="range" class="form-range" id="attendance" min="0" max="100" step="1"
+               value="{{ baseline.attendance }}" oninput="update()">
+        <div class="d-flex justify-content-between text-muted" style="font-size:.75rem;"><span>0%</span><span>100%</span></div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label d-flex justify-content-between">
+          <span><i class="bi bi-clipboard-check text-success me-1"></i>Previous Score</span>
+          <strong id="ps_val">{{ baseline.previous_score }}</strong>
+        </label>
+        <input type="range" class="form-range" id="previous_score" min="0" max="100" step="0.5"
+               value="{{ baseline.previous_score }}" oninput="update()">
+        <div class="d-flex justify-content-between text-muted" style="font-size:.75rem;"><span>0</span><span>100</span></div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label d-flex justify-content-between">
+          <span><i class="bi bi-moon text-success me-1"></i>Sleep Hours</span>
+          <strong id="slp_val">{{ baseline.sleep_hours }}</strong>
+        </label>
+        <input type="range" class="form-range" id="sleep_hours" min="0" max="24" step="0.5"
+               value="{{ baseline.sleep_hours }}" oninput="update()">
+        <div class="d-flex justify-content-between text-muted" style="font-size:.75rem;"><span>0</span><span>24 hrs</span></div>
+      </div>
+
+      <button class="btn btn-outline-secondary w-100 rounded-3" onclick="resetInputs()">
+        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset to Baseline
+      </button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="col-lg-7">
+    <div class="row g-3">
+      <!-- Baseline Score -->
+      <div class="col-6">
+        <div class="card-box text-center">
+          <div class="text-muted small mb-1">Baseline Score</div>
+          <div class="fw-bold" style="font-size:2.5rem;color:var(--text-muted);">
+            {{ baseline.predicted_score if baseline.predicted_score else '—' }}
+            {% if baseline.predicted_score %}<small style="font-size:1rem;">/100</small>{% endif %}
+          </div>
+          <span class="badge bg-secondary">Last Prediction</span>
+        </div>
+      </div>
+      <!-- Simulated Score -->
+      <div class="col-6">
+        <div class="card-box text-center">
+          <div class="text-muted small mb-1">Simulated Score</div>
+          <div id="sim_score" class="fw-bold" style="font-size:2.5rem;color:var(--primary-dark);">—</div>
+          <span id="sim_badge" class="badge bg-secondary">—</span>
+        </div>
+      </div>
+
+      <!-- Bar chart -->
+      <div class="col-12">
+        <div class="card-box">
+          <div class="card-header-custom"><i class="bi bi-bar-chart"></i> Score Comparison</div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="whatifChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Difference -->
+      <div class="col-12">
+        <div class="card-box">
+          <div class="card-header-custom"><i class="bi bi-arrow-left-right"></i> Difference</div>
+          <div id="diff_text" class="text-muted text-center py-2">Adjust the sliders to see the difference.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const baseline_score = {{ baseline.predicted_score if baseline.predicted_score else 'null' }};
+const baseline = {
+  study_hours:    {{ baseline.study_hours }},
+  attendance:     {{ baseline.attendance }},
+  previous_score: {{ baseline.previous_score }},
+  sleep_hours:    {{ baseline.sleep_hours }},
+};
+
+const ctx = document.getElementById('whatifChart').getContext('2d');
+const chart = new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['Baseline', 'Simulated'],
+    datasets: [{
+      label: 'Predicted Score',
+      data: [baseline_score || 0, 0],
+      backgroundColor: ['rgba(108,117,125,0.6)', 'rgba(46,125,50,0.7)'],
+      borderColor: ['#6c757d', '#2e7d32'],
+      borderWidth: 2, borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: 'Score (/100)' } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+function resetInputs() {
+  ['study_hours','attendance','previous_score','sleep_hours'].forEach(id => {
+    document.getElementById(id).value = baseline[id];
+  });
+  update();
+}
+
+function update() {
+  const sh  = parseFloat(document.getElementById('study_hours').value);
+  const att = parseFloat(document.getElementById('attendance').value);
+  const ps  = parseFloat(document.getElementById('previous_score').value);
+  const slp = parseFloat(document.getElementById('sleep_hours').value);
+
+  document.getElementById('sh_val').textContent  = sh;
+  document.getElementById('att_val').textContent  = att;
+  document.getElementById('ps_val').textContent   = ps;
+  document.getElementById('slp_val').textContent  = slp;
+
+  fetch('/api/whatif', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({study_hours: sh, attendance: att, previous_score: ps, sleep_hours: slp})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) return;
+    document.getElementById('sim_score').textContent = data.score + '/100';
+    document.getElementById('sim_badge').textContent = data.performance;
+    document.getElementById('sim_badge').className = 'badge ' + {
+      'Excellent': 'bg-success',
+      'Good': 'bg-primary',
+      'Average': 'bg-warning text-dark',
+      'Needs Improvement': 'bg-danger'
+    }[data.performance];
+
+    chart.data.datasets[0].data[1] = data.score;
+    chart.update();
+
+    if (baseline_score !== null) {
+      const diff = (data.score - baseline_score).toFixed(2);
+      const sign = diff >= 0 ? '+' : '';
+      const color = diff >= 0 ? 'var(--primary)' : '#c62828';
+      document.getElementById('diff_text').innerHTML =
+        `Simulated score is <strong style="color:${color}">${sign}${diff} points</strong> compared to your baseline of <strong>${baseline_score}/100</strong>.`;
+    }
+  });
+}
+
+// Trigger on load
+window.addEventListener('load', update);
+</script>
+{% endblock %}

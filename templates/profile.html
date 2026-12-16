@@ -1,0 +1,124 @@
+{% extends "layout.html" %}
+{% block title %}Profile & Settings{% endblock %}
+{% block page_title %}<i class="bi bi-person-circle me-2"></i>Profile & Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Profile Update -->
+  <div class="col-lg-6">
+    <div class="card-box">
+      <div class="card-header-custom"><i class="bi bi-person-fill"></i> Profile Information</div>
+      <form method="POST">
+        <input type="hidden" name="action" value="update_profile">
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="name" class="form-control" value="{{ student.name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Student ID</label>
+          <input type="text" class="form-control" value="{{ student.student_id }}" disabled>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" value="{{ student.email }}" disabled>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Department</label>
+          <select name="department" class="form-select">
+            {% for d in ['Computer Science','Electronics','Mechanical','Civil','Mathematics','Physics','Commerce','Arts','Other'] %}
+            <option {% if student.department==d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Semester</label>
+            <select name="semester" class="form-select">
+              {% for s in range(1,9) %}
+              <option {% if student.semester|string==s|string %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Academic Year</label>
+            <select name="academic_year" class="form-select">
+              {% for y in ['2022-23','2023-24','2024-25','2025-26'] %}
+              <option {% if student.academic_year==y %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-custom mt-3 w-100">
+          <i class="bi bi-save me-1"></i> Save Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-6">
+    <!-- Change Password -->
+    <div class="card-box mb-4">
+      <div class="card-header-custom"><i class="bi bi-lock-fill"></i> Change Password</div>
+      <form method="POST">
+        <input type="hidden" name="action" value="change_password">
+        <div class="mb-3">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="old_password" class="form-control" placeholder="••••••••" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">New Password <small class="text-muted">(min 6 chars)</small></label>
+          <input type="password" name="new_password" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-outline-primary w-100 rounded-3">
+          <i class="bi bi-shield-lock me-1"></i> Update Password
+        </button>
+      </form>
+    </div>
+
+    <!-- Performance Thresholds -->
+    <div class="card-box mb-4">
+      <div class="card-header-custom"><i class="bi bi-sliders"></i> Performance Thresholds</div>
+      <form method="POST">
+        <input type="hidden" name="action" value="update_thresholds">
+        <div class="mb-2">
+          <label class="form-label">Excellent (≥)</label>
+          <input type="number" name="excellent_threshold" class="form-control" value="{{ exc_t }}" min="1" max="100">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Good (≥)</label>
+          <input type="number" name="good_threshold" class="form-control" value="{{ good_t }}" min="1" max="100">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Average (≥)</label>
+          <input type="number" name="average_threshold" class="form-control" value="{{ avg_t }}" min="1" max="100">
+        </div>
+        <button type="submit" class="btn btn-outline-warning w-100 rounded-3">
+          <i class="bi bi-gear me-1"></i> Save Thresholds
+        </button>
+      </form>
+    </div>
+
+    <!-- CSV Upload -->
+    <div class="card-box">
+      <div class="card-header-custom"><i class="bi bi-cloud-upload"></i> Upload Dataset (CSV)</div>
+      <p class="text-muted small mb-3">
+        Upload a CSV with columns: <code>Study_Hours, Attendance, Previous_Score, Sleep_Hours, Exam_Score</code>
+      </p>
+      <form method="POST" action="{{ url_for('upload_csv') }}" enctype="multipart/form-data">
+        <div class="mb-3">
+          <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn-primary-custom flex-grow-1">
+            <i class="bi bi-upload me-1"></i> Upload
+          </button>
+          <a href="{{ url_for('download_template') }}" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-download me-1"></i> Template
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

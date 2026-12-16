@@ -1,0 +1,210 @@
+{% extends "layout.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}<i class="bi bi-bar-chart-fill me-2"></i>Performance Analytics{% endblock %}
+
+{% block content %}
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  {% set stats = [
+    ('graph-up-arrow', 'Avg Predicted Score', avg_pred|string + '/100'),
+    ('arrow-up-circle-fill', 'Highest Score', highest|string + '/100'),
+    ('arrow-down-circle-fill', 'Lowest Score', lowest|string + '/100'),
+    ('calendar-check-fill', 'Avg Attendance', avg_att|string + '%'),
+    ('book-fill', 'Avg Study Hours', avg_study|string + ' hrs'),
+    ('moon-fill', 'Avg Sleep Hours', avg_sleep|string + ' hrs'),
+  ] %}
+  {% for icon, label, value in stats %}
+  <div class="col-6 col-lg-4">
+    <div class="stat-card">
+      <div class="icon-wrap"><i class="bi bi-{{ icon }}"></i></div>
+      <div>
+        <div class="label">{{ label }}</div>
+        <div class="value">{{ value if total > 0 else 'N/A' }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if total == 0 %}
+<div class="card-box text-center py-5">
+  <i class="bi bi-bar-chart" style="font-size:3rem;color:var(--accent);"></i>
+  <h5 class="mt-3">No data yet</h5>
+  <p class="text-muted">Make some predictions to see your analytics.</p>
+  <a href="{{ url_for('predict') }}" class="btn-primary-custom mt-2">Predict Now</a>
+</div>
+{% else %}
+
+<!-- Model Performance -->
+{% if model_meta %}
+<div class="card-box mb-4">
+  <div class="card-header-custom"><i class="bi bi-cpu"></i> Model Performance Comparison</div>
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="chart-container" style="height:260px;">
+        <canvas id="modelChart"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr></thead>
+          <tbody>
+          {% for name, m in model_meta.results.items() %}
+          <tr {% if name == model_meta.best_model %}class="table-success fw-bold"{% endif %}>
+            <td>{{ name }}{% if name == model_meta.best_model %} ⭐{% endif %}</td>
+            <td>{{ m.MAE }}</td>
+            <td>{{ m.RMSE }}</td>
+            <td>{{ m.R2 }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-muted small mt-2">
+        <i class="bi bi-info-circle me-1"></i>
+        Best model: <strong>{{ model_meta.best_model }}</strong> (R² = {{ model_meta.best_r2 }}).
+        Trained on {{ model_meta.train_size }} samples, tested on {{ model_meta.test_size }}.
+      </p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <!-- Student Progress -->
+  <div class="col-lg-8">
+    <div class="card-box">
+      <div class="card-header-custom"><i class="bi bi-graph-up"></i> Your Score Progress</div>
+      <div class="chart-container" style="height:230px;">
+        <canvas id="progressChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distribution -->
+  <div class="col-lg-4">
+    <div class="card-box">
+      <div class="card-header-custom"><i class="bi bi-pie-chart"></i> Performance Distribution</div>
+      <div class="chart-container" style="height:230px;">
+        <canvas id="distChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset Charts -->
+<div class="card-box mb-4">
+  <div class="card-header-custom"><i class="bi bi-scatter-chart"></i> Dataset Analysis (Test Set)</div>
+  <div class="row g-3">
+    <div class="col-md-6"><div class="chart-container" style="height:220px;"><canvas id="studyChart"></canvas></div></div>
+    <div class="col-md-6"><div class="chart-container" style="height:220px;"><canvas id="attChart"></canvas></div></div>
+    <div class="col-md-6"><div class="chart-container" style="height:220px;"><canvas id="prevChart"></canvas></div></div>
+    <div class="col-md-6"><div class="chart-container" style="height:220px;"><canvas id="sleepChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- Actual vs Predicted -->
+<div class="card-box">
+  <div class="card-header-custom"><i class="bi bi-graph-up-arrow"></i> Actual vs Predicted Score (Test Set)</div>
+  <div class="chart-container" style="height:260px;">
+    <canvas id="avpChart"></canvas>
+  </div>
+  <p class="text-muted small mt-2 text-center">Points closer to the diagonal indicate more accurate predictions.</p>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if total > 0 %}
+<script>
+// ── Progress Chart ────────────────────────────────────
+const pLabels = {{ progress_labels|safe }};
+const pScores = {{ progress_scores|safe }};
+new Chart(document.getElementById('progressChart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: pLabels,
+    datasets: [{ label: 'Predicted Score', data: pScores, borderColor:'#2e7d32',
+                 backgroundColor:'rgba(46,125,50,.1)', fill:true, tension:0.4,
+                 pointRadius:5, pointBackgroundColor:'#2e7d32' }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+             scales:{ y:{ min:0,max:100, title:{display:true,text:'Score'} } },
+             plugins:{ legend:{display:false} } }
+});
+
+// ── Distribution Doughnut ─────────────────────────────
+const distData = {{ dist|safe }};
+new Chart(document.getElementById('distChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(distData),
+    datasets: [{ data: Object.values(distData),
+                 backgroundColor:['#2e7d32','#1976d2','#f57c00','#c62828'] }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+             plugins:{ legend:{ position:'bottom', labels:{font:{size:11}} } } }
+});
+
+// ── Model Comparison Bar ──────────────────────────────
+{% if model_meta %}
+const modelResults = {{ model_meta.results|tojson }};
+const modelNames = Object.keys(modelResults);
+const r2Values   = modelNames.map(n => modelResults[n].R2);
+const rmseValues = modelNames.map(n => modelResults[n].RMSE);
+new Chart(document.getElementById('modelChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: modelNames.map(n => n.replace(' Regressor','').replace(' Regression','')),
+    datasets: [
+      { label:'R² Score', data:r2Values, backgroundColor:'rgba(46,125,50,0.7)', borderRadius:4 },
+      { label:'RMSE',     data:rmseValues, backgroundColor:'rgba(25,118,210,0.7)', borderRadius:4 },
+    ]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+             scales:{ y:{ beginAtZero:true } },
+             plugins:{ legend:{ position:'top' } } }
+});
+{% endif %}
+
+// ── Dataset Scatter Charts ────────────────────────────
+const dsStudy = {{ ds_study|safe }};
+const dsAtt   = {{ ds_att|safe }};
+const dsPrev  = {{ ds_prev|safe }};
+const dsSleep = {{ ds_sleep|safe }};
+const dsActual= {{ ds_actual|safe }};
+const dsPred  = {{ ds_pred|safe }};
+
+function makeScatter(id, xData, yData, xlabel) {
+  const pts = xData.map((x,i) => ({x, y: yData[i]})).slice(0, 500);
+  new Chart(document.getElementById(id).getContext('2d'), {
+    type: 'scatter',
+    data: { datasets: [{ label: xlabel + ' vs Exam Score', data: pts,
+              backgroundColor:'rgba(46,125,50,0.35)', pointRadius:3 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+               scales:{ x:{ title:{display:true, text:xlabel} },
+                        y:{ title:{display:true, text:'Exam Score'}, min:0, max:100 } },
+               plugins:{ legend:{display:false} } }
+  });
+}
+makeScatter('studyChart', dsStudy, dsActual, 'Study Hours');
+makeScatter('attChart',   dsAtt,   dsActual, 'Attendance (%)');
+makeScatter('prevChart',  dsPrev,  dsActual, 'Previous Score');
+makeScatter('sleepChart', dsSleep, dsActual, 'Sleep Hours');
+
+// ── Actual vs Predicted ───────────────────────────────
+const avpPts = dsActual.map((a,i) => ({x:a, y:dsPred[i]})).slice(0,500);
+new Chart(document.getElementById('avpChart').getContext('2d'), {
+  type: 'scatter',
+  data: { datasets: [{ label:'Actual vs Predicted', data:avpPts,
+            backgroundColor:'rgba(25,118,210,0.4)', pointRadius:3 }] },
+  options: { responsive:true, maintainAspectRatio:false,
+             scales:{ x:{ title:{display:true,text:'Actual Score'}, min:0, max:100 },
+                      y:{ title:{display:true,text:'Predicted Score'}, min:0, max:100 } },
+             plugins:{ legend:{display:false} } }
+});
+</script>
+{% endif %}
+{% endblock %}

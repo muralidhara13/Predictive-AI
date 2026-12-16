@@ -1,0 +1,39 @@
+{
+  "best_model": "Linear Regression",
+  "features": [
+    "Study_Hours",
+    "Attendance",
+    "Previous_Score",
+    "Sleep_Hours"
+  ],
+  "target": "Exam_Score",
+  "results": {
+    "Linear Regression": {
+      "MAE": 4.7711,
+      "MSE": 34.231,
+      "RMSE": 5.8507,
+      "R2": 0.8004
+    },
+    "Decision Tree Regressor": {
+      "MAE": 7.395,
+      "MSE": 84.235,
+      "RMSE": 9.178,
+      "R2": 0.5088
+    },
+    "Random Forest Regressor": {
+      "MAE": 5.1465,
+      "MSE": 42.2416,
+      "RMSE": 6.4994,
+      "R2": 0.7537
+    },
+    "Gradient Boosting Regressor": {
+      "MAE": 5.0407,
+      "MSE": 38.6441,
+      "RMSE": 6.2164,
+      "R2": 0.7746
+    }
+  },
+  "train_size": 800,
+  "test_size": 200,
+  "best_r2": 0.8004
+}

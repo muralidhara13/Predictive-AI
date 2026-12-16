@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}EduPredict AI – Home{% endblock %}
+{% block body %}
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg" style="background:var(--primary-dark);">
+  <div class="container">
+    <a class="navbar-brand text-white fw-bold fs-5" href="{{ url_for('home') }}">
+      <i class="bi bi-mortarboard-fill me-2" style="color:var(--accent);"></i>EduPredict AI
+    </a>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-sm">Login</a>
+      <a href="{{ url_for('register') }}" class="btn btn-sm" style="background:var(--accent);color:#fff;">Register</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <h1><i class="bi bi-graph-up-arrow me-2"></i>EduPredict AI</h1>
+    <p>Predict your exam scores with Machine Learning, analyse your academic performance and get personalized study recommendations.</p>
+    <a href="{{ url_for('register') }}" class="btn btn-light btn-lg me-2 fw-bold">Get Started <i class="bi bi-arrow-right"></i></a>
+    <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">Login</a>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4" style="color:var(--primary-dark);">Key Features</h2>
+    <div class="row g-4">
+      {% set features = [
+        ('lightning-charge-fill', 'ML Score Prediction', 'Predict your exam score using 4 key academic inputs powered by trained regression models.'),
+        ('bar-chart-fill', 'Performance Analytics', 'Visualize your academic progress with interactive Chart.js graphs.'),
+        ('sliders', 'What-If Analysis', 'Simulate scenarios and see how changing habits affects your predicted score.'),
+        ('lightbulb-fill', 'Study Recommendations', 'Get personalized, actionable study tips based on your performance profile.'),
+        ('shield-lock-fill', 'Secure Accounts', 'Individual student accounts with hashed passwords and protected data.'),
+        ('arrow-repeat', 'Track Progress', 'Monitor your academic progress across multiple exams over time.'),
+      ] %}
+      {% for icon, title, desc in features %}
+      <div class="col-md-4">
+        <div class="feature-card h-100">
+          <div class="icon"><i class="bi bi-{{ icon }}"></i></div>
+          <h5 class="fw-bold">{{ title }}</h5>
+          <p class="text-muted small">{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5" style="background:var(--bg);">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4" style="color:var(--primary-dark);">How It Works</h2>
+    <div class="row g-3 justify-content-center">
+      {% for step, title, desc in [
+        ('1','Register','Create your student account in seconds.'),
+        ('2','Enter Data','Input Study Hours, Attendance, Previous Score & Sleep Hours.'),
+        ('3','Get Prediction','ML model predicts your exam score instantly.'),
+        ('4','Improve','Follow personalized recommendations to improve.'),
+      ] %}
+      <div class="col-6 col-md-3 text-center">
+        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3"
+             style="width:60px;height:60px;background:var(--primary);color:#fff;font-size:1.4rem;font-weight:800;">{{ step }}</div>
+        <h6 class="fw-bold">{{ title }}</h6>
+        <p class="text-muted small">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="text-center py-3" style="background:var(--primary-dark);color:rgba(255,255,255,.7);font-size:.88rem;">
+  &copy; 2024 EduPredict AI — ML-Based Student Performance Prediction System
+</footer>
+{% endblock %}

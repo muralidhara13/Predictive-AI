@@ -1,0 +1,10 @@
+Hours_Studied')
+print('Found at', idx)
+sub = s[idx:]
+end_idx = sub.find('\"')
+raw_csv = sub[:end_idx].encode().decode('unicode-escape')
+with open('data/raw_dataset.csv', 'w', encoding='utf-8') as out:
+out.write(raw_csv)
+print('Successfully saved data/raw_dataset.csv!')
+break
+"

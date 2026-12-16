@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <i class="bi bi-mortarboard-fill" style="font-size:2.8rem;color:var(--primary);"></i>
+      <h4 class="brand mt-2">Edu<span>Predict</span> AI</h4>
+      <p class="text-muted small">Sign in to your student account</p>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} py-2 small">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST" novalidate>
+      <div class="mb-3">
+        <label class="form-label">Email or Student ID</label>
+        <input type="text" name="identifier" class="form-control" placeholder="email@college.edu or STU2024001" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-primary-custom w-100 py-2">Sign In</button>
+    </form>
+    <p class="text-center mt-3 small text-muted">New here? <a href="{{ url_for('register') }}" style="color:var(--primary);">Create an account</a></p>
+    <p class="text-center mt-1 small"><a href="{{ url_for('home') }}" style="color:var(--text-muted);">← Back to Home</a></p>
+  </div>
+</div>
+{% endblock %}
